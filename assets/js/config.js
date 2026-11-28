@@ -11,6 +11,7 @@ window.APP_CONFIG = {
   tagline: 'Together We Excel',
   logo: 'assets/img/logo.jpg',          // header, splash and page-change glow
   logoSmall: 'assets/img/logo-sm.jpg',
+  teamLeaderPhoto: 'photos/team-leader.jpg',   // shown on the admin welcome page and the dashboard
 
   // Colours: light sky-blue theme with royal magenta + purple accents.
   colors: {
@@ -21,14 +22,17 @@ window.APP_CONFIG = {
     gold: '#f2b705'       // logo gold - small accents only (awards)
   },
 
-  // Admin logins (see everything + Update Data). Add/remove lines as needed.
+  // Admin login (sees everything + Update Data). Only one admin.
   admins: [
-    { user: 'Mirafresco', pass: '0000' },
-    { user: 'Team Sparrow', pass: 'Butterfly' }
+    { user: 'Team Mirafresco', pass: '0000' }
   ],
 
-  // Agent login: User = Genex ID (e.g. genex.nusrat9 or just nusrat9), common password below.
-  agentPassword: '1234',
+  // Agent login: User = Genex ID (e.g. genex.nusrat9 or just nusrat9) or Employee ID.
+  agentPassword: '1234',            // common password for all agents
+  // Agents with their OWN password instead of the common one. Format: 'EmployeeID': 'password'
+  agentPasswords: {
+    '20309665': 'N@hida'
+  },
   allowEmployeeIdLogin: true,       // agents without a Genex ID in the Excel can use their Employee ID
   // Genex IDs that are NOT in the Excel (Day Wise CFS Tracker only lists some agents).
   // Format: 'EmployeeID': 'genex.loginid'

@@ -54,7 +54,7 @@
   }
   function avatar(a, cls) {
     var ini = esc(initials(a.name));
-    if (S.photoList) { var f = S.photoList[a.eid]; return '<div class="avatar ' + (cls || 'av-44') + '" data-ini="' + ini + '">' + (f ? '<img src="photos/' + esc(f) + '" alt="" loading="lazy" data-eid="' + esc(a.eid) + '" data-try="99" onerror="App.photoErr(this)">' : ini) + '</div>'; }
+    if (S.photoList && S.photoList[a.eid]) { var f = S.photoList[a.eid]; return '<div class="avatar ' + (cls || 'av-44') + '" data-ini="' + ini + '">' + (f ? '<img src="photos/' + esc(f) + '" alt="" loading="lazy" data-eid="' + esc(a.eid) + '" data-try="99" onerror="App.photoErr(this)">' : ini) + '</div>'; }
     if (S.photoMiss[a.eid]) return '<div class="avatar ' + (cls || 'av-44') + '">' + ini + '</div>';
     return '<div class="avatar ' + (cls || 'av-44') + '" data-ini="' + ini + '"><img src="photos/' + esc(a.eid) + '.jpg" alt="" loading="lazy" data-eid="' + esc(a.eid) + '" data-try="0" onerror="App.photoErr(this)"></div>';
   }
@@ -183,7 +183,13 @@
       else showLogin();
     }, wait);
   }
-  function validSession(s) { if (s.role === 'admin') return true; return s.role === 'agent' && !!agent(s.eid); }
+  // A session stays valid only while its account and password are unchanged in config.js
+  function fp(str) { var h = 5381; str = String(str); for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function agentPass(eid) { var own = (C.agentPasswords || {})[eid]; return String(own != null ? own : C.agentPassword); }
+  function validSession(s) {
+    if (s.role === 'admin') { var ad = (C.admins || []).filter(function (x) { return x.user === s.user; })[0]; return !!ad && s.k === fp(ad.pass); }
+    return s.role === 'agent' && !!agent(s.eid) && s.k === fp(agentPass(s.eid));
+  }
 
   // ---------- login ----------
   function showLogin() {
@@ -206,14 +212,14 @@
   function authenticate(u, p) {
     var ul = u.toLowerCase();
     var adm = (C.admins || []).filter(function (a) { return a.user.toLowerCase() === ul && a.pass === p; })[0];
-    if (adm) return { role: 'admin', user: adm.user };
-    if (p !== String(C.agentPassword)) return null;
+    if (adm) return { role: 'admin', user: adm.user, k: fp(adm.pass) };
     var bare = ul.replace(/^genex\./, '');
     var a = D().agents.filter(function (x) {
       var g = (genexOf(x) || '').toLowerCase();
       return (g && (g === ul || g.replace(/^genex\./, '') === bare)) || (C.allowEmployeeIdLogin !== false && x.eid === u);
     })[0];
-    return a ? { role: 'agent', eid: a.eid, user: genexOf(a) || a.eid } : null;
+    if (!a || p !== agentPass(a.eid)) return null;   // agents with their own password cannot use the common one
+    return { role: 'agent', eid: a.eid, user: genexOf(a) || a.eid, k: fp(agentPass(a.eid)) };
   }
 
   // ---------- welcome ----------
@@ -228,6 +234,11 @@
     if (h < 5) return ['Good night', 'শুভ রাত্রি']; if (h < 12) return ['Good morning', 'শুভ সকাল'];
     if (h < 17) return ['Good afternoon', 'শুভ অপরাহ্ন']; if (h < 21) return ['Good evening', 'শুভ সন্ধ্যা']; return ['Good night', 'শুভ রাত্রি'];
   }
+  function tlPhoto() { return C.teamLeaderPhoto === undefined ? 'photos/team-leader.jpg' : C.teamLeaderPhoto; }
+  function tlErr() {   // no team leader photo uploaded: show the team logo instead
+    var w = document.getElementById('tlWelcome'); if (w) w.outerHTML = '<img class="welcome-logo" src="' + esc(C.logo) + '" alt="">';
+    document.querySelectorAll('.tl-av').forEach(function (x) { x.textContent = initials(D().meta.tl || 'TL'); });
+  }
   function showWelcome() {
     $('#login').hidden = true;
     var w = $('#welcome'), g = greeting(), q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
@@ -241,7 +252,8 @@
       stats = [[finalText(a), a.type === 'ojt' ? 'Final %' : 'Final score'], [a.grade || '—', 'Grade'], [rk ? '#' + rk.rank + ' / ' + rk.of : '—', 'Rank']];
     } else {
       var ad = agentsWithData();
-      html += '<img class="welcome-logo" src="' + esc(C.logo) + '" alt="">';
+      html += tlPhoto() ? '<div class="welcome-photo" id="tlWelcome"><div class="glow"></div><div class="ring"></div><div class="avatar"><img src="' + esc(tlPhoto()) + '" alt="" onerror="App.tlErr()"></div></div>' + (D().meta.tl ? '<p class="tl-cap"><span class="chip accent">Team Leader · ' + esc(D().meta.tl) + '</span></p>' : '')
+        : '<img class="welcome-logo" src="' + esc(C.logo) + '" alt="">';
       html += '<p class="welcome-hello">' + esc(g[0]) + ', ' + esc(S.user.user) + '</p><p class="welcome-bn">' + esc(g[1]) + '</p>';
       html += '<h1 class="welcome-name"><span id="wName"></span></h1><p class="small muted" style="margin:2px 0 0">' + esc(D().meta.monthLabel) + ' · data up to ' + esc(dLabel(D().meta.dataUpTo, true)) + '</p>';
       stats = [[D().agents.length, 'Agents'], [ad.filter(function (x) { return /^qualified/i.test(x.eligibility || ''); }).length, 'Qualified'], [ad.filter(function (x) { return /^A/.test(x.grade || ''); }).length, 'Grade A/A+']];
@@ -403,6 +415,7 @@
     var stats = d.params.map(function (p) { return { p: p, s: teamParamStats(p) }; });
 
     var h = '<div class="page-head"><div class="grow"><h1>Team Overview <span class="grad-text">· ' + esc(m.monthLabel) + '</span></h1>' + sectionMeta(['kpi']) + '</div>' +
+      (m.tl ? '<div class="agent-switch tl-chip">' + (tlPhoto() ? '<span class="avatar av-36 tl-av"><img src="' + esc(tlPhoto()) + '" alt="" onerror="App.tlErr()"></span>' : '<span class="avatar av-36">' + esc(initials(m.tl)) + '</span>') + '<span class="lbl"><b>' + esc(m.tl) + '</b><span>Team Leader</span></span></div>' : '') +
       '<button class="agent-switch" id="dashPick"><span class="avatar av-36">👥</span><span class="lbl"><b>All Agents (Team)</b><span>Tap to open one agent</span></span><span class="muted">▾</span></button></div>';
     if (m.warnings.length) h += '<details class="notes"><summary>⚠ ' + m.warnings.length + ' data note(s) from this Excel — tap to read</summary><ul>' + m.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
 
@@ -963,6 +976,7 @@
   // ---------- public ----------
   window.App = {
     photoErr: photoErr,
+    tlErr: tlErr,
     data: function () { return S.data; },
     setData: function (json, opt) {
       S.data = json; S.local = !!(opt && opt.local);

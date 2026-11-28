@@ -12,7 +12,7 @@ Beginner guide in Bangla: **GUIDE_BN.md**
 | `index.html`, `assets/`, `manifest.webmanifest`, `.nojekyll` | The website |
 | `assets/js/config.js` | **The only file you normally edit**: team name, logo, colours, logins, GitHub repo and animation settings |
 | `data/dashboard.json` | The published data. The website reads this file. **Update Data** replaces it. |
-| `photos/` | Optional agent photos named `<EmployeeID>.jpg` |
+| `photos/` | Agent photos named `<EmployeeID>.jpg` (face-centred squares), `team-leader.jpg` and `list.json` |
 | `tools/` | Optional helper scripts for developers (Node / Python). Not needed to run the site. |
 
 ## How the data gets updated
@@ -45,9 +45,9 @@ Notes:
 
 | Who | User | Password |
 |---|---|---|
-| Admin | `Mirafresco` | `0000` |
-| Admin | `Team Sparrow` | `Butterfly` |
+| Admin (only one) | `Team Mirafresco` | `0000` |
 | Agent | Genex ID, e.g. `genex.nusrat9` (or `nusrat9`) | `1234` |
+| Agent 20309665 (own password) | `genex.nahidaaa` or `20309665` | `N@hida` (1234 does not work for this agent) |
 | Agent without a Genex ID in the Excel | Employee ID | `1234` |
 
 You can change all of these in `assets/js/config.js`.
@@ -59,6 +59,7 @@ You can change all of these in `assets/js/config.js`.
 - This is a static website. Anyone who has the link can open `data/dashboard.json`, or read `config.js`, and see all the data and the passwords.
 - On free GitHub, a GitHub Pages site is **public**, even if the repository is private.
 - What really protects **publishing** is the GitHub token. Only someone with a token that can write to this repository can change the data.
+- Agent photos in `photos/` are just as public: anyone with the link can open them.
 - The published data holds agent names, Employee IDs, Genex IDs and KPI results. It holds no customer numbers or call-level data.
 
 **Recommended private deployment.** Keep the repository private and serve it with
@@ -75,7 +76,7 @@ Cloudflare redeploys automatically.
    - `teamName`
    - `colors`
    - `admins`
-   - `agentPassword`
+   - `agentPassword` and `agentPasswords` (per-agent passwords)
    - `github.repo`
 4. Turn on GitHub Pages in the new repository.
 
@@ -105,7 +106,8 @@ node tools/build-data.js KPI.xlsx <password>
 pip install openpyxl
 python3 tools/verify_data.py <decrypted.xlsx> data/dashboard.json
 
-# Photos: a ZIP or folder of <EID>.jpg files -> 360 px squares + photos/list.json
+# Photos: a ZIP or folder of <EID>.jpg (+ "Team Leader.jpg") -> 512 px face-centred squares + photos/list.json
+# (face detection needs: pip install opencv-python-headless pillow; --center EID=x,y,side sets a crop by hand)
 python3 tools/prepare_photos.py photos.zip photos
 
 # Headless browser test, all roles and pages (needs playwright)

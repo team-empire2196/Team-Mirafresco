@@ -94,7 +94,7 @@ a { color: var(--purple); }
 /* welcome */
 .welcome-screen { background: radial-gradient(circle at 50% 30%, rgba(139, 92, 246, .25), transparent 60%); }
 .welcome-card { width: min(560px, 100%); text-align: center; padding: 26px 20px 22px; border-radius: 28px; box-shadow: var(--shadow); animation: rise .6s both; }
-.welcome-photo { --s: 190px; width: var(--s); height: var(--s); margin: 4px auto 16px; position: relative; display: grid; place-items: center; }
+.welcome-photo { --s: min(230px, 58vw); width: var(--s); height: var(--s); margin: 4px auto 16px; position: relative; display: grid; place-items: center; }
 .welcome-photo .ring { position: absolute; inset: -12px; border-radius: 50%; background: conic-gradient(from 0deg, var(--magenta), var(--purple), var(--sky), var(--magenta)); animation: spin 4s linear infinite; filter: blur(.4px); }
 .welcome-photo .ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--surface-solid); }
 .welcome-photo .glow { position: absolute; inset: -30px; border-radius: 50%; background: radial-gradient(circle, rgba(194, 24, 143, .35), transparent 65%); animation: pulse 2.4s ease-in-out infinite; }
@@ -352,3 +352,8 @@ table.tbl { border-collapse: separate; border-spacing: 0; width: 100%; font-size
 
 /* print */
 @media print { .topbar, .sidenav, .bottomnav, .tbl-tools, .fx { display: none !important; } .view { padding: 0 !important; } }
+
+/* Team leader */
+.tl-cap { margin: 0 0 6px; }
+.tl-chip { cursor: default; }
+.tl-chip:hover { transform: none; }

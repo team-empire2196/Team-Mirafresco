@@ -22,13 +22,21 @@ async function hash(p, h, wait) { await p.evaluate(x => location.hash = x, h); a
   // ---------- admin, desktop ----------
   const ctx = await b.newContext({ viewport: { width: 1366, height: 860 } });
   const p = await ctx.newPage(); watch(p, errs);
-  await login(p, 'Mirafresco', 'wrong');
+  await login(p, 'Team Mirafresco', 'wrong');
   ok('admin wrong password rejected', (await p.textContent('#loginError')).includes('Wrong'));
-  await p.fill('#loginPass', '0000'); await p.click('#loginForm button[type=submit]');
-  await p.waitForSelector('#enterBtn'); ok('admin welcome shown', await p.isVisible('.welcome-logo'));
+  for (const [u, pw] of [['Mirafresco', '0000'], ['Team Sparrow', 'Butterfly']]) {
+    await p.fill('#loginUser', u); await p.fill('#loginPass', pw); await p.click('#loginForm button[type=submit]'); await p.waitForTimeout(150);
+    ok('removed admin "' + u + '" can no longer log in', await p.isVisible('#login') && (await p.textContent('#loginError')).includes('Wrong'));
+  }
+  await p.fill('#loginUser', 'Team Mirafresco'); await p.fill('#loginPass', '0000'); await p.click('#loginForm button[type=submit]');
+  await p.waitForSelector('#enterBtn'); await p.waitForTimeout(600);
+  ok('admin welcome shows team leader photo', await p.$eval('#tlWelcome img', i => i.complete && i.naturalWidth > 0) && (await p.textContent('#welcome')).includes('Team Leader · Sanjida Islam Tinny'));
+  await p.screenshot({ path: SHOTS + '/t-welcome-admin.png' });
   await p.click('#enterBtn'); await p.waitForSelector('[data-team]');
   ok('dashboard has 12 KPI cards', (await p.$$('.g-kpi [data-team]')).length === 12);
   ok('leaderboard top 5', (await p.$$('#lbList .lb-item')).length === 5);
+  await p.waitForTimeout(400);
+  ok('dashboard shows team leader chip with photo', await p.$eval('.tl-chip img', i => i.complete && i.naturalWidth > 0));
   ok('update button visible for admin', await p.isVisible('#updateBtn'));
   ok('every section shows Data up to + Last updated', (await p.textContent('.page-head')).includes('Data up to') && (await p.textContent('.page-head')).includes('Last updated'));
   // 12 team breakdowns
@@ -140,6 +148,7 @@ async function hash(p, h, wait) { await p.evaluate(x => location.hash = x, h); a
   await login(m, 'genex.nusrat9', '1234');
   await m.waitForSelector('#enterBtn'); await m.waitForTimeout(1500);
   ok('agent welcome shows own name + photo ring', (await m.textContent('#welcome')).includes('Nusrat Alam') && await m.isVisible('.welcome-photo .ring'));
+  ok('agent welcome shows the agent\'s real photo (photos/20309568.jpg)', await m.$eval('.welcome-photo img', i => i.complete && i.naturalWidth > 0 && /20309568\.jpg/.test(i.src)));
   await m.screenshot({ path: SHOTS + '/t-m-welcome-agent.png' });
   await m.click('#enterBtn'); await m.waitForTimeout(800);
   ok('agent lands on own My Performance', (await m.evaluate(() => location.hash)) === '#/agent/20309568');
@@ -166,10 +175,28 @@ async function hash(p, h, wait) { await p.evaluate(x => location.hash = x, h); a
   ok('agent without Genex ID can log in with EID (' + noG.name + ')', (await m.textContent('#welcome')).includes(noG.name));
   await m.click('#enterBtn'); await m.waitForTimeout(600);
   await m.click('#logoutBtn');
+  // agent with a personal password: common password must fail, own password must work (Genex ID and EID)
+  await m.fill('#loginUser', 'genex.nahidaaa'); await m.fill('#loginPass', '1234'); await m.click('#loginForm button[type=submit]'); await m.waitForTimeout(150);
+  ok('20309665 cannot log in with common password 1234', await m.isVisible('#login') && (await m.textContent('#loginError')).includes('Wrong'));
+  await m.fill('#loginUser', '20309665'); await m.fill('#loginPass', '1234'); await m.click('#loginForm button[type=submit]'); await m.waitForTimeout(150);
+  ok('20309665 cannot log in with 1234 via Employee ID either', await m.isVisible('#login'));
+  for (const u of ['genex.nahidaaa', '20309665']) {
+    await m.fill('#loginUser', u); await m.fill('#loginPass', 'N@hida'); await m.click('#loginForm button[type=submit]');
+    await m.waitForSelector('#enterBtn'); await m.waitForTimeout(1600);
+    ok('20309665 logs in with own password N@hida as ' + u, (await m.textContent('#welcome')).includes('Nahida Akter'));
+    if (u === '20309665') await m.screenshot({ path: SHOTS + '/t-m-welcome-nahida.png' });
+    await m.click('#enterBtn'); await m.waitForTimeout(600); await m.click('#logoutBtn');
+  }
+  await m.fill('#loginUser', 'genex.nusrat9'); await m.fill('#loginPass', 'N@hida'); await m.click('#loginForm button[type=submit]'); await m.waitForTimeout(150);
+  ok('other agents cannot use N@hida', await m.isVisible('#login'));
+  // a saved session from a removed admin account is logged out
+  await m.evaluate(() => localStorage.setItem('te_session', JSON.stringify({ role: 'admin', user: 'Team Sparrow' })));
+  await m.reload(); await m.waitForTimeout(1800);
+  ok('old saved admin session (Team Sparrow) is logged out', await m.isVisible('#login'));
 
   // admin on phone: overflow on team pages
-  await login(m, 'Team Sparrow', 'Butterfly'); await m.waitForSelector('#enterBtn');
-  ok('second admin login (Team Sparrow) works', true);
+  await login(m, 'team mirafresco', '0000'); await m.waitForSelector('#enterBtn');
+  ok('admin user name is not case-sensitive', true);
   await m.click('#enterBtn'); await m.waitForTimeout(800);
   over = [];
   for (const h of ['#/dashboard', '#/dashboard/ce', '#/dashboard/adherence', '#/agent/20309861', '#/agent/20309861/lhc', '#/agent/20309861/final', '#/weekly']) { await hash(m, h, 1800); const w = await m.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]); if (w[0] > w[1]) over.push(h + ' ' + w); }
@@ -179,14 +206,14 @@ async function hash(p, h, wait) { await p.evaluate(x => location.hash = x, h); a
   // small phone 360px
   const sctx = await b.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const sp = await sctx.newPage(); watch(sp, errs);
-  await login(sp, 'Mirafresco', '0000'); await sp.waitForSelector('#enterBtn'); await sp.click('#enterBtn'); await sp.waitForTimeout(800);
+  await login(sp, 'Team Mirafresco', '0000'); await sp.waitForSelector('#enterBtn'); await sp.click('#enterBtn'); await sp.waitForTimeout(800);
   over = [];
   for (const h of ['#/dashboard', '#/agent/20309568', '#/daywise/cfs', '#/weekly']) { await hash(sp, h, 1800); const w = await sp.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]); if (w[0] > w[1]) over.push(h + ' ' + w); }
   ok('no horizontal overflow at 360px', over.length === 0, over.join(', '));
   // reduced motion: page change without animation
   const rctx = await b.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' });
   const rp = await rctx.newPage(); watch(rp, errs);
-  await login(rp, 'Mirafresco', '0000'); await rp.waitForSelector('#enterBtn'); await rp.click('#enterBtn'); await rp.waitForTimeout(300);
+  await login(rp, 'Team Mirafresco', '0000'); await rp.waitForSelector('#enterBtn'); await rp.click('#enterBtn'); await rp.waitForTimeout(300);
   await rp.evaluate(() => location.hash = '#/weekly'); await rp.waitForTimeout(150);
   ok('reduced motion: page changes instantly, no overlay', (await rp.$$('#view .tbl')).length === 3 && !(await rp.evaluate(() => document.getElementById('fx').classList.contains('on'))));
 
