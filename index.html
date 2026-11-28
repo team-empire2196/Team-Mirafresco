@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7c3aed">
+  <title>Team Mirafresco · Performance Dashboard</title>
+  <meta name="description" content="Team KPI performance dashboard">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/img/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Hind+Siliguri:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <!-- Splash: logo glow on first load -->
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-core">
+      <div class="hud-ring r1"></div><div class="hud-ring r2"></div><div class="hud-ring r3"></div>
+      <img src="assets/img/logo.jpg" alt="" class="splash-logo">
+    </div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+
+  <!-- Login -->
+  <section id="login" class="screen login-screen" hidden>
+    <div class="login-card glass">
+      <img src="assets/img/logo.jpg" alt="Team logo" class="login-logo">
+      <h1 class="login-title"><span data-team-name>Team</span></h1>
+      <p class="muted login-sub">Performance Dashboard</p>
+      <form id="loginForm" autocomplete="on" novalidate>
+        <label class="field">
+          <span>User ID</span>
+          <input id="loginUser" name="username" autocomplete="username" placeholder="Genex ID (e.g. genex.name) or admin user" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <span class="pw-wrap">
+            <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+            <button type="button" class="pw-eye" id="pwEye" aria-label="Show password">👁</button>
+          </span>
+        </label>
+        <label class="check"><input type="checkbox" id="rememberMe" checked> <span>Keep me signed in on this device</span></label>
+        <p id="loginError" class="form-error" role="alert"></p>
+        <button class="btn btn-primary btn-block ripple" type="submit">Sign in</button>
+      </form>
+      <p class="tiny muted login-note">Agents: use your Genex ID and the team password. Viewing only.</p>
+    </div>
+  </section>
+
+  <!-- Welcome -->
+  <section id="welcome" class="screen welcome-screen" hidden></section>
+
+  <!-- App -->
+  <div id="app" class="app" hidden>
+    <header class="topbar glass">
+      <button id="logoutBtn" class="icon-btn logout-btn ripple" title="Log out" aria-label="Log out">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M10 17v-2h4V9h-4V7l-5 5 5 5zm9-14H12v2h7v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>
+      </button>
+      <img src="assets/img/logo-sm.jpg" alt="" class="top-logo">
+      <div class="top-title">
+        <strong data-team-name>Team</strong>
+        <span class="tiny muted" id="topMonth"></span>
+      </div>
+      <div class="top-actions">
+        <button id="updateBtn" class="btn btn-ghost btn-sm ripple admin-only" hidden>⬆ Update Data</button>
+        <button id="themeBtn" class="icon-btn ripple" title="Light / dark theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A5.5 5.5 0 0 1 13.36 3.1C12.92 3.04 12.46 3 12 3z"/></svg></button>
+      </div>
+    </header>
+    <nav class="sidenav glass" id="sidenav" aria-label="Main menu"></nav>
+    <main id="view" class="view" tabindex="-1"></main>
+    <nav class="bottomnav glass" id="bottomnav" aria-label="Main menu"></nav>
+  </div>
+
+  <!-- Page-change FX: logo glow + sparrows -->
+  <div id="fx" class="fx" aria-hidden="true">
+    <canvas id="fxCanvas"></canvas>
+    <div class="fx-glow">
+      <div class="fx-scan"></div>
+      <div class="fx-hud"><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i></div>
+      <div class="fx-logo-wrap"><img src="assets/img/logo.jpg" alt="" class="fx-logo"><span class="fx-flare"></span></div>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/fx.js"></script>
+  <script src="assets/js/decrypt.js"></script>
+  <script src="assets/js/updater.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

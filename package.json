@@ -1,0 +1,13 @@
+{
+  "name": "team-performance-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static KPI dashboard (GitHub Pages). Dependencies are only needed for the optional tools/ scripts.",
+  "scripts": {
+    "build-data": "node tools/build-data.js"
+  },
+  "devDependencies": {
+    "fflate": "0.8.2",
+    "xlsx": "0.18.5"
+  }
+}
